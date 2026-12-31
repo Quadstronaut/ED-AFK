@@ -326,14 +326,15 @@ def test_dock_toml_rebuilt_shape_no_blind_maneuver_or_orient():
     """Council B rebuild (MASTER-SPEC Docking §4, 2026-07-02) REPLACES the
     dock_target_station -> dock_blind_maneuver -> orient_compass -> dock_sc_assist
     ladder entirely with nav_supercruise_target (name-matched, CV-confirmed
-    SC-assist in one macro) -- there is no separate blind-maneuver/orient leg
+    SC-assist in one macro) -- there is no separate blind-maneuver leg
     any more. Operator decisions 2026-07-03/04: station_services_macro after
-    Docked RETAINED; boost DROPPED entirely."""
+    Docked RETAINED; boost DROPPED entirely. dock.toml was later tuned by hand to
+    orient on the compass first, so orient_compass is allowed again."""
     from ed_core.flow.loader import load_procedures
     proc_dir = Path(__file__).resolve().parents[2] / "procedures"
     dock = load_procedures(proc_dir)["dock"]
     actions = [s.action for s in dock.steps]
     # Superseded-macro safety guard: the old blind ladder must never come back.
-    for gone in ("dock_target_station", "dock_blind_maneuver", "orient_compass",
+    for gone in ("dock_target_station", "dock_blind_maneuver",
                  "dock_sc_assist", "dock_approach", "boost"):
         assert gone not in actions, f"{gone} must not be in the rebuilt dock.toml"

@@ -14,7 +14,8 @@ on:
 jobs:
   test:
     name: pytest py${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    # The workspace is Windows only (Win32 input, %VAR% paths).
+    runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
@@ -36,7 +37,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -e "../ed-vision[navocr]" -e ../ed-core -e ../ed-explore -e ".[dev,cv]"
 
       - name: Run pytest
         # @requires_game tests are deselected by pyproject.toml addopts.
