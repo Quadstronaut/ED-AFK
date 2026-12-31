@@ -4,7 +4,7 @@ Autonomous exploration bot for Elite Dangerous: Odyssey. Designed to be left
 running unattended for long routes while honking, scooping, scanning, and
 mapping. First tool in the **ED-AFK** monorepo.
 
-> **Status:** design draft, not implemented. Numbers cited from real journal
+> **Status:** this is the original design draft, kept as a record. Much is now built differently and some of it (Spansh plotting, EDDN, EDHM, FSS, DSS, config safety thresholds) is not built at all. For what the bot does today read [`README.md`](README.md). Numbers cited from real journal
 > samples on the developer's machine (`Journal.2026-01-09T194605.01.log`,
 > Cutter, MaxJumpRange 31.29 LY, 64 t tank, `int_hyperdrive_overcharge_size7_class5`)
 > and from the cited primary sources at the end of this document. Items marked
