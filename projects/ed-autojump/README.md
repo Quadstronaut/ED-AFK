@@ -39,8 +39,9 @@ calibration, and the CLI.
 cd projects/ed-autojump
 py -3.11 -m venv .venv      # 3.11, 3.12, 3.13, or 3.14 all work
 .\.venv\Scripts\Activate.ps1
-# ed-vision and ed-core are not on PyPI: install them from this checkout in the same command.
-pip install -e ../ed-vision -e ../ed-core -e ".[dev,hotkey]"  # add ,cv for tier-C CV deps (opencv, dxcam, tesseract)
+# The sibling packages are not on PyPI: install them from this checkout in the same command.
+# ed-explore, [navocr] and [cv] are what the full test suite imports.
+pip install -e "../ed-vision[navocr]" -e ../ed-core -e ../ed-explore -e ".[dev,hotkey,cv]"
 pytest                       # offline suite; @requires_game tests are deselected
 ed-autojump doctor           # pre-flight: binds, journal-dir, sessions-dir, status files, pydirectinput, panic hotkey
 ed-autojump --help
