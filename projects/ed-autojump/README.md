@@ -39,7 +39,8 @@ calibration, and the CLI.
 cd projects/ed-autojump
 py -3.11 -m venv .venv      # 3.11, 3.12, 3.13, or 3.14 all work
 .\.venv\Scripts\Activate.ps1
-pip install -e .[dev,hotkey]  # add ,cv for tier-C CV deps (opencv, dxcam, tesseract)
+# ed-vision and ed-core are not on PyPI: install them from this checkout in the same command.
+pip install -e ../ed-vision -e ../ed-core -e ".[dev,hotkey]"  # add ,cv for tier-C CV deps (opencv, dxcam, tesseract)
 pytest                       # offline suite; @requires_game tests are deselected
 ed-autojump doctor           # pre-flight: binds, journal-dir, sessions-dir, status files, pydirectinput, panic hotkey
 ed-autojump --help
@@ -115,10 +116,11 @@ aligned) to the session JSONL so the timings can be tuned.
 
 ### Nav robustness — route re-targeting + Supercruise Assist
 
-- **Route re-targeting (`[nav].retarget_route_before_engage`, on by default):**
-  the bot presses `TargetNextRouteSystem` (H) before each engage, so the next
-  route star is locked deterministically — no fragile nav-panel scrolling —
-  and the compass has a target to align to.
+- **Route re-targeting:** the `target_next_route` step in the
+  `procedures/*.toml` files presses `TargetNextRouteSystem` (H), so the next
+  route star is locked deterministically, without nav-panel scrolling, and the
+  compass has a target to align to. The `[nav].retarget_route_before_engage`
+  config key is not read by any code.
 - **Supercruise Assist (orbit get-around + docking approach — load-bearing):**
   ED has **no keybind** for Supercruise Assist, so the bot can't toggle it with
   a key. The supported path is the nav-panel macro: lock a target, then engage
@@ -165,7 +167,7 @@ The bot can drive `MinEdLauncher.exe` (rfvgyhn fork) end-to-end:
    ```
 
    The flow: spawn MEL (add `--dryrun` for a pre-flight that catches a stale `.cred` hang)
-   → wait for `Music{MainMenu}` journal event → navigate to PG →
+   → wait for sustained menu audio (`menu_audio_sustain_s`, up to `launch_timeout_s`) → navigate to PG →
    verify `LoadGame` group matches → exit.
 
 4. **All-in-one overnight:**
@@ -188,7 +190,7 @@ StarClass, no fuel starvation, no abandoned routes.
 > **Note:** the layout below reflects the current workspace after the Phase-1
 > reorg (landed master @ f36f1e7, 2026-06-15). The old monolith is gone.
 > Subsystems that formerly lived inside `src/ed_autojump/` have migrated:
-> journal/status/keys/planner/hud/launcher/orchestrator → **`ed-core`**;
+> journal/status/keys/launcher → **`ed-core`**;
 > compass/widget-ring/nav-panel CV → **`ed-vision`**; body-tour → **`ed-explore`**.
 > Only the exploration-harness-specific logic remains here.
 

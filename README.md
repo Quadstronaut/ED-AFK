@@ -259,9 +259,8 @@ so would put your account at risk.
 Contributions are welcome as pull requests against `master`. Keep changes small
 and well-scoped so any single commit is cleanly revertable. Behavior changes
 should come with tests — unit or replay-based — since live testing is not always
-available. Note the licensing split before you start: code touching the
-shippable `ed-autojump` distribution falls under AGPL-3.0-or-later (see
-Licensing), while the rest of the workspace root is MIT. Open an issue first for
+available. Note the licensing before you start: all six packages
+under `projects/` declare AGPL-3.0-or-later (see Licensing). Open an issue first for
 anything large so the design can be discussed before you build it.
 
 ---
@@ -271,8 +270,9 @@ anything large so the design can be discussed before you build it.
 ## 📄 Licensing
 
 - **Repository root: MIT** — see `LICENSE` (its first line reads `MIT License`).
-- **`ed-autojump` distribution: AGPL-3.0-or-later** — see
-  `projects/ed-autojump/LICENSE` (`GNU AFFERO GENERAL PUBLIC LICENSE Version 3`).
+- **Every package under `projects/`: AGPL-3.0-or-later**, as declared in each
+  `pyproject.toml`. That declaration is binding for the package. The full
+  licence text is in `projects/ed-autojump/LICENSE`.
 
 The AGPL-3.0 is **viral over the combined work**: `ed-autojump` bundles the
 nav-compass detection model whose Ultralytics weights (`compass.onnx` /

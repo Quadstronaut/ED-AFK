@@ -56,22 +56,22 @@ regression suite reads from this directory (or `$ED_AFK_SESSIONS_DIR`).
 
 ## Running concurrently against multiple ED installs
 
-You have 4 ED installs, 3 reachable through sandboxie-ng. Each instance
+If you run several ED installs (for example through Sandboxie), each instance
 has its own `Saved Games\Frontier Developments\Elite Dangerous\` dir;
-sandboxie remaps it. Drive each independently:
+Sandboxie remaps it. Drive each independently:
 
 ```pwsh
 # instance A (sandboxie copy)
 .\scripts\nightly-run.ps1 `
     -EdInstance "sandbox-A" `
-    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-A\user\current\AppData\Local\Frontier Developments\Elite Dangerous"
+    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-A\user\current\Saved Games\Frontier Developments\Elite Dangerous"
 
 # instance B (sandboxie copy)
 .\scripts\nightly-run.ps1 `
     -EdInstance "sandbox-B" `
-    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-B\user\current\AppData\Local\Frontier Developments\Elite Dangerous"
+    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-B\user\current\Saved Games\Frontier Developments\Elite Dangerous"
 
-# bare (non-sandboxie) — your prime account
+# bare (non-sandboxie) install
 .\scripts\nightly-run.ps1 -EdInstance "prime"
 ```
 
