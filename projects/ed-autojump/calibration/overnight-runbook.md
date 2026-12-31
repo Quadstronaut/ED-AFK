@@ -2,11 +2,9 @@
 
 How to capture and validate unattended overnight ed-autojump sessions.
 
-> **Phase 12 shipped.** Executor dispatch is now live: jump → escape →
-> scoop → honk all run from the main loop on real journal events.
-> Default mode is still NullSender (`--no-engage-keys`) for safe dev
-> runs; drop that flag to drive keys. The recording loop continues to
-> capture every event + outcome regardless of whether keys are engaged.
+> The main loop runs the TOML procedures on real journal events. The default
+> is `--no-engage-keys` (no key is sent); add `--engage-keys` to fly. Sessions
+> are recorded either way.
 
 ## TL;DR
 
@@ -16,13 +14,11 @@ cd <repo-root>\ED-AFK\projects\ed-autojump
 # 0. Pre-flight (do this once per machine and after every binds change):
 ed-autojump doctor
 
-# 1. Run for 6 hours, record to ~\ed-afk-sessions\, RECORDING ONLY:
+# 1. Tail the journal for 6 hours and record, no keys sent:
 .\scripts\nightly-run.ps1 -DurationHours 6
 
-# 2. Or run the actual autopilot for 6 hours, with key dispatch +
-#    Spansh route auto-plot when NavRoute is empty:
-ed-autojump run --record --engage-keys --route-plot \
-    --destination "Beagle Point" --duration 21600
+# 2. Or run the actual autopilot for 6 hours (plot the route in game first):
+ed-autojump run --engage-keys --duration 21600
 
 # Each session lands at %USERPROFILE%\ed-afk-sessions\session_<utc>.jsonl
 
@@ -36,11 +32,8 @@ pytest tests/test_recorded_sessions.py -v
 | Flag | Default | Effect |
 |---|---|---|
 | `--engage-keys` | off | DirectInputSender (real key dispatch). Off uses NullSender. |
-| `--record` | off | Write session JSONL to `--sessions-dir` (default `~/ed-afk-sessions`) |
-| `--status` / `--no-status` | on | Poll Status.json for OverHeating + IsInDanger flags |
-| `--eddn` / `--no-eddn` | from config | Publish FSS scans to EDDN |
-| `--route-plot` | off | Auto-plot via Spansh when NavRoute is empty |
-| `--destination` | from config | Override route destination (e.g. "Beagle Point") |
+| `--record` / `--no-record` | on | Write session JSONL to `--sessions-dir` (default `~/ed-afk-sessions`) |
+| `--status` / `--no-status` | on | Poll Status.json (overheating flag, scoop guard) |
 | `--duration` | 0 | Seconds to run. 0 = exit immediately (dry-run). |
 | `--journal-dir` | from config | Override the FDev Saved-Games journal dir |
 | `--sessions-dir` | env / `~/ed-afk-sessions` | Override session output dir |
@@ -63,22 +56,22 @@ regression suite reads from this directory (or `$ED_AFK_SESSIONS_DIR`).
 
 ## Running concurrently against multiple ED installs
 
-You have 4 ED installs, 3 reachable through sandboxie-ng. Each instance
+If you run several ED installs (for example through Sandboxie), each instance
 has its own `Saved Games\Frontier Developments\Elite Dangerous\` dir;
-sandboxie remaps it. Drive each independently:
+Sandboxie remaps it. Drive each independently:
 
 ```pwsh
 # instance A (sandboxie copy)
 .\scripts\nightly-run.ps1 `
     -EdInstance "sandbox-A" `
-    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-A\user\current\AppData\Local\Frontier Developments\Elite Dangerous"
+    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-A\user\current\Saved Games\Frontier Developments\Elite Dangerous"
 
 # instance B (sandboxie copy)
 .\scripts\nightly-run.ps1 `
     -EdInstance "sandbox-B" `
-    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-B\user\current\AppData\Local\Frontier Developments\Elite Dangerous"
+    -JournalDir "C:\Sandbox\$env:USERNAME\sandbox-B\user\current\Saved Games\Frontier Developments\Elite Dangerous"
 
-# bare (non-sandboxie) — your prime account
+# bare (non-sandboxie) install
 .\scripts\nightly-run.ps1 -EdInstance "prime"
 ```
 
@@ -112,7 +105,7 @@ Per session, the suite checks:
 | Check | What "fail" means |
 |---|---|
 | zero `HullDamage` events | ship took damage — scoop got too hot or hit the corona |
-| no `EscapeOutcome` on D*/N/H/W* | danger-class filter let one through |
+| no `EscapeOutcome` on D*/N/H/W* | the route took you to a dangerous star (the bot does not refuse them) |
 | fuel below 8t for ≤3 consecutive events | scoop trigger or scoop logic isn't keeping up |
 | FSDJump count ≥ route legs | bot abandoned the planned route mid-flight |
 
@@ -120,22 +113,9 @@ These run automatically when you do `pytest` from the project root — no
 extra flag needed. The suite skips cleanly on a fresh checkout because
 no sessions exist yet.
 
-## What's NOT yet calibrated (live-game work)
+## Not built
 
-Phases 7–11 ship as framework with `@pytest.mark.requires_game` stubs.
-They need eyes-on validation:
-
-- FSS keyboard sweep (`perform_fss_keyboard_sweep`) — is the 30s tune
-  duration enough? Does `FSSAllBodiesFound` fire within the 90s timeout?
-- DSS 6-direction probe pattern (`DSS_NAIVE_DIRECTIONS`) — what's the
-  efficiency hit on a real low-value body?
-- Docking pre-flight — verify all 5 predicates fire correctly on real
-  outposts vs starports vs in-SRV scenarios.
-- Headless launcher — does `min-ed-launcher /autorun /autoquit` actually
-  produce a clean game exit in this version?
-
-Each of these has a one-line `@requires_game` test that gets skipped by
-default. Promote them to real assertions as you validate.
+FSS sweep, DSS probing and Spansh route plotting are not implemented.
 
 ## Live-fix loop (when bot crashes overnight)
 
@@ -145,7 +125,7 @@ default. Promote them to real assertions as you validate.
 3. Cross-reference with the runner `.log` for the Python stack trace.
 4. Reproduce offline with `python -m ed_autojump.cli replay
    <path-to-journal> --record /tmp/reproducer.jsonl`.
-5. Anonymize for sharing: `python -m ed_autojump.anonymizer
+5. Anonymize for sharing: `python -m ed_core.anonymizer
    reproducer.jsonl reproducer_anon.jsonl`.
 6. Commit `reproducer_anon.jsonl` as a fixture under
    `tests/fixtures/journals/` if the failure is reproducible.

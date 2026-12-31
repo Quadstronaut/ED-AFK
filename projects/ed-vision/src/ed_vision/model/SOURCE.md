@@ -1,7 +1,7 @@
 # Vendored compass-detection model
 
 These weights are reused from **EDAPGui** (https://github.com/SumZer0-git/EDAPGui),
-licensed MIT. They are a `yolo26n` object detector trained to find the
+whose code is MIT. The **weights themselves declare AGPL-3.0** (Ultralytics). They are a `yolo26n` object detector trained to find the
 Elite Dangerous nav compass and the target navpoint within it.
 
 | File          | Source in EDAPGui                                  | Runtime          |

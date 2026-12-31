@@ -10,16 +10,15 @@ and even a server-drop **CONNECTION ERROR** screen (clear it → re-enter in Sol
 → re-plot the route). Optional game launch via MinEdLauncher. FSS and DSS
 scanning remain framework-only stubs.
 
-See the [repo-root README](../../README.md) for the **why** — the accessibility
-motivation, the credit owed to AbleGamers / SpecialEffect / the adaptive-gaming
-field, and the honest Terms-of-Service disclaimer. This file is the operator's
-manual: setup, calibration, and the CLI.
+See the [repo-root README](../../README.md) for what the project is for and the
+Terms-of-Service warning. This file is the operator's manual: setup,
+calibration, and the CLI.
 
 > **Status: alpha — but the jump loop is live-validated.** The 11 scene
 > procedures (`startup`, `arrival`, `traversal`, `smack_recovery`,
 > `exploration`, `sc_resume`, `dock`, `dock_resume`, `route_complete_park`,
-> `honk`, `connection_recovery`), the danger filter, Spansh auto-plotting, and
-> MinEdLauncher launch all **ship on `master`** and are covered by a large
+> `honk`, `connection_recovery`) and MinEdLauncher
+> launch all **ship on `master`** and are covered by a large
 > offline unit + replay suite. The **steady-state jump loop is live-validated
 > over hundreds of consecutive jumps** — including a cross-galaxy run toward
 > Colonia. But **docking and the rarer recovery paths are still under live
@@ -40,9 +39,11 @@ manual: setup, calibration, and the CLI.
 cd projects/ed-autojump
 py -3.11 -m venv .venv      # 3.11, 3.12, 3.13, or 3.14 all work
 .\.venv\Scripts\Activate.ps1
-pip install -e .[dev,hotkey]  # add ,cv for tier-C CV deps (opencv, dxcam, tesseract)
-pytest                       # ~1240 collected, 1 @requires_game deselected by default (run it with -m requires_game), recorded-sessions auto-skip if absent
-ed-autojump doctor           # pre-flight: binds, journal-dir, sessions-dir, EDHM, pydirectinput
+# The sibling packages are not on PyPI: install them from this checkout in the same command.
+# ed-explore, [navocr] and [cv] are what the full test suite imports.
+pip install -e "../ed-vision[navocr]" -e ../ed-core -e ../ed-explore -e ".[dev,hotkey,cv]"
+pytest                       # offline suite; @requires_game tests are deselected
+ed-autojump doctor           # pre-flight: binds, journal-dir, sessions-dir, status files, pydirectinput, panic hotkey
 ed-autojump --help
 
 # ── ONE-TIME CONTROLS SETUP (required, or the bot's keypresses won't move the ship) ──
@@ -57,13 +58,13 @@ ed-autojump install-binds    # copies ED-AFK.4.2.binds into ED's Options\Binding
 # Unattended overnight capture (Tier 2 — see calibration/overnight-runbook.md)
 .\scripts\nightly-run.ps1 -DurationHours 6
 
-# Real bot run (records + drives keys; --route-plot enables Spansh auto-plotting)
-ed-autojump run --record --engage-keys --route-plot --duration 21600
+# Real bot run (records + drives keys; plot the route in game first)
+ed-autojump run --record --engage-keys --duration 21600
 
 # Overnight one-shot: launch ED as CmdrOne, join CmdrFour private group,
 # AFK travel for 6h, record everything to ~/ed-afk-sessions/
 ed-autojump run --launch --commander CmdrOne --group CmdrFour \
-    --record --engage-keys --route-plot --duration 21600
+    --record --engage-keys --duration 21600
 ```
 
 > **Dependency note:** the bot uses `pydirectinput-rgx` (the fork
@@ -116,10 +117,11 @@ aligned) to the session JSONL so the timings can be tuned.
 
 ### Nav robustness — route re-targeting + Supercruise Assist
 
-- **Route re-targeting (`[nav].retarget_route_before_engage`, on by default):**
-  the bot presses `TargetNextRouteSystem` (H) before each engage, so the next
-  route star is locked deterministically — no fragile nav-panel scrolling —
-  and the compass has a target to align to.
+- **Route re-targeting:** the `target_next_route` step in the
+  `procedures/*.toml` files presses `TargetNextRouteSystem` (H), so the next
+  route star is locked deterministically, without nav-panel scrolling, and the
+  compass has a target to align to. The `[nav].retarget_route_before_engage`
+  config key is not read by any code.
 - **Supercruise Assist (orbit get-around + docking approach — load-bearing):**
   ED has **no keybind** for Supercruise Assist, so the bot can't toggle it with
   a key. The supported path is the nav-panel macro: lock a target, then engage
@@ -165,15 +167,15 @@ The bot can drive `MinEdLauncher.exe` (rfvgyhn fork) end-to-end:
    ed-autojump launch --commander CmdrOne --group CmdrFour
    ```
 
-   The flow: dryrun pre-flight (catches stale `.cred` hang) → spawn MEL
-   → wait for `Music{MainMenu}` journal event → navigate to PG →
+   The flow: spawn MEL (add `--dryrun` for a pre-flight that catches a stale `.cred` hang)
+   → wait for sustained menu audio (`menu_audio_sustain_s`, up to `launch_timeout_s`) → navigate to PG →
    verify `LoadGame` group matches → exit.
 
 4. **All-in-one overnight:**
 
    ```pwsh
    ed-autojump run --launch --commander CmdrOne \
-       --record --engage-keys --route-plot --duration 21600
+       --record --engage-keys --duration 21600
    ```
 
    Launches, navigates, and hands off to the AFK loop in one invocation.
@@ -189,7 +191,7 @@ StarClass, no fuel starvation, no abandoned routes.
 > **Note:** the layout below reflects the current workspace after the Phase-1
 > reorg (landed master @ f36f1e7, 2026-06-15). The old monolith is gone.
 > Subsystems that formerly lived inside `src/ed_autojump/` have migrated:
-> journal/status/keys/planner/hud/launcher/orchestrator → **`ed-core`**;
+> journal/status/keys/launcher → **`ed-core`**;
 > compass/widget-ring/nav-panel CV → **`ed-vision`**; body-tour → **`ed-explore`**.
 > Only the exploration-harness-specific logic remains here.
 
@@ -231,17 +233,19 @@ historical per-step audit is [`docs/ACTION_MEGASHEET.md`](../../docs/ACTION_MEGA
 | Capability | Status |
 |---|---|
 | Journal / Status / NavRoute readers, in-memory FSM | shipped |
-| Bundled binds preset + StartPreset swap/restore | shipped |
+| Bundled binds preset (`install-binds [--swap]`, `restore-binds`; `run` does not swap or restore) | shipped |
 | Honk (parallel discovery-scan track) | shipped |
-| Steady-state jump loop (`arrival` / `traversal` + escape + danger filter) | **live-validated — hundreds of consecutive jumps** |
+| Steady-state jump loop (`arrival` / `traversal` + escape) | **live-validated — hundreds of consecutive jumps** |
 | Real-time scene monitor (FSDJump / star-smack / connection-error preempts + never-strand re-dispatch) | shipped |
 | `connection_recovery` (server-drop modal → Solo re-enter → re-plot) | shipped — under live validation |
 | `exploration` in-system unexplored body tour | **DOES NOT WORK** — code ships, behaviour fails: every body times out at 120s with no `AutoScan`. Disabled in config, removed from the launcher menu. |
 | Fuel scoop (`scoop_refuel`) | shipped — **NOT live-tested** |
-| EDDN publisher (opt-in) | shipped |
-| EDHM detect + vision calibration | shipped |
+| EDDN publisher | **not implemented** (the flags and config keys do nothing) |
+| Compass calibration (`calibrate-compass`) | shipped |
+| EDHM detection | not implemented |
 | Nav-compass + widget-ring alignment (fail-closed) | shipped — used every jump |
-| Main loop + panic + Spansh + doctor | shipped |
+| Main loop + panic + doctor | shipped |
+| Spansh route auto-plot (`--route-plot`) | **not implemented** |
 | MinEdLauncher launch + main-menu / private-group nav | shipped |
 | Docking lane (`dock` / `dock_resume`) + Starport Services | shipped — **under live validation** |
 | `sc_resume` fast-resume lane | shipped — **can ram a star** (open edge) |
@@ -287,14 +291,15 @@ See `THIRD_PARTY_NOTICES.md` at repo root for full attribution.
 
 ## Safety
 
-- The bot does **not** modify your existing `.binds`. It writes a separate
-  `ED-AFK.4.2.binds` and only edits line 2 of `StartPreset.4.start`. On exit
-  the original is restored.
-- The bot refuses to engage on a `StarClass` in the danger list (white
-  dwarfs, neutron stars, black holes, Wolf-Rayets) even if the in-game
-  plotter routed through one.
-- Panic hotkey (default Ctrl+Alt+P) releases all keys, throttles to zero,
-  restores the binds preset, and exits.
+- The bot does **not** modify your existing `.binds`. `install-binds` writes a
+  separate `ED-AFK.4.2.binds`; only `--swap` edits line 2 of
+  `StartPreset.4.start`, and `restore-binds` puts it back.
+- **The bot does not refuse dangerous stars.** A white dwarf, neutron star,
+  black hole or Wolf-Rayet on the plotted route is noted in the session file and
+  jumped to. Plot your route with that in mind.
+- A heat sink fires when the game reports overheating.
+- Panic hotkey (default Ctrl+Alt+P) stops the run and releases all held keys.
+  It does not throttle to zero or restore the binds preset.
 
 ## License
 

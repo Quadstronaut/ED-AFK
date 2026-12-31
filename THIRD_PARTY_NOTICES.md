@@ -7,16 +7,16 @@ see ["Bundled ML model"](#bundled-ml-model-agpl-30) below before redistributing.
 
 | Source | License | Used for |
 |---|---|---|
-| [SumZer0-git/EDAPGui](https://github.com/SumZer0-git/EDAPGui) | MIT | DirectInput Set 1 scancode table (`src/ed_autojump/keys/scancodes.py`); `.binds` parser shape (`keys/binds.py`); Status.json poller pattern (`status/status.py`); NavRoute parser pattern (`status/navroute.py`); nav-compass alignment approach (`src/ed_autojump/vision/`, `executor/align.py`) |
-| [SumZer0-git/EDAPGui](https://github.com/SumZer0-git/EDAPGui) — `Yolo26/compass-model` weights | **AGPL-3.0** (Ultralytics) | Vendored as `src/ed_autojump/vision/model/compass.onnx` + `compass.pt` — the YOLO26n model that detects the compass + navpoint for ship orientation |
-| [EDCD/coriolis-data](https://github.com/EDCD/coriolis-data) | MIT | FSD per-class+rating constants — `modules/standard/frame_shift_drive.json` transcribed into `src/ed_autojump/data/fsd_modules.json` |
-| [EDCD/EDDN](https://github.com/EDCD/EDDN) | BSD-2-Clause | Canonical schema field reference for `fssdiscoveryscan-v1.0`, `fssallbodiesfound-v1.0`, `fssbodysignals-v1.0`, `journal-v1.0`, `navroute-v1.0` — used when defining pydantic event models and the EDDN publisher (`eddn/`) |
+| [SumZer0-git/EDAPGui](https://github.com/SumZer0-git/EDAPGui) | MIT | DirectInput Set 1 scancode table (`projects/ed-core/src/ed_core/keys/scancodes.py`); `.binds` parser shape (`ed_core/keys/binds.py`); Status.json poller pattern (`ed_core/status/status.py`); NavRoute parser pattern (`ed_core/status/navroute.py`); nav-compass alignment approach (`projects/ed-vision/src/ed_vision/`) |
+| [SumZer0-git/EDAPGui](https://github.com/SumZer0-git/EDAPGui) — `Yolo26/compass-model` weights | **AGPL-3.0** (Ultralytics) | Vendored as `projects/ed-vision/src/ed_vision/model/compass.onnx` + `compass.pt` — the YOLO26n model that detects the compass + navpoint for ship orientation |
+| [EDCD/coriolis-data](https://github.com/EDCD/coriolis-data) | MIT | FSD per-class+rating constants — `modules/standard/frame_shift_drive.json` transcribed into `projects/ed-autojump/src/ed_autojump/data/fsd_modules.json` |
+| [EDCD/EDDN](https://github.com/EDCD/EDDN) | BSD-2-Clause | Canonical schema field reference for `fssdiscoveryscan-v1.0`, `fssallbodiesfound-v1.0`, `fssbodysignals-v1.0`, `journal-v1.0`, `navroute-v1.0` — used when defining pydantic event models |
 | [EDCD/FDevIDs](https://github.com/EDCD/FDevIDs) | MIT | Reference for module Item IDs (`int_fuelscoop_*`, `int_detailedsurfacescanner_tiny`, etc.) |
 
 ## Bundled ML model (AGPL-3.0)
 
 The nav-compass alignment feature ships a small object-detection model
-(`src/ed_autojump/vision/model/compass.{onnx,pt}`, YOLO26n, ~10 MB). It was
+(`projects/ed-vision/src/ed_vision/model/compass.{onnx,pt}`, YOLO26n, ~10 MB). It was
 trained with [Ultralytics](https://github.com/ultralytics/ultralytics) and
 its embedded metadata declares **AGPL-3.0** (`license: AGPL-3.0 License
 (https://ultralytics.com/license)`). The weights are reused from EDAPGui's
@@ -35,7 +35,7 @@ This does **not** affect the MIT licensing of ed-autojump's own code, but it
 does affect how you may ship a build that includes the model.
 
 Options if you want to keep this package cleanly MIT-distributable:
-1. **Don't vendor the weights.** Remove `vision/model/*.{onnx,pt}` and have
+1. **Don't vendor the weights.** Remove `ed_vision/model/*.{onnx,pt}` and have
    users supply their own model file, or download it at first run with a
    clear AGPL notice. The OpenCV fallback (`backend = "opencv"`) needs no
    model and is unaffected.

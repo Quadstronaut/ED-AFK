@@ -10,7 +10,7 @@ one pip toward that target; **Down** balances them back to an even split.
 | **Right** | WEP | weapons                      | `IncreaseWeaponsPower`   | Key_RightArrow | `0xE0 0x4D` |
 | **Down**  | —   | reset to equal / balanced distribution | `ResetPowerDistribution` | Key_DownArrow | `0xE0 0x50` |
 
-## Status (2026-06-18)
+## Status (checked 2026-12-31)
 - All four binds exist in the preset `projects/ed-autojump/src/ed_autojump/binds/ED-AFK.4.2.binds` (lines 413–428).
-- **Zero callers in code.** Pip management (`pips_engines` / `reset_power_distribution`) was ripped from the bot on 2026-06-08; the binds are currently dead (not in `REQUIRED_ACTIONS`, no `register_step`).
-- This file is the placement/wiring reference for re-adding pips wherever you want them in the flow.
+- Pip management was removed on 2026-06-08 and restored on 2026-06-18: the steps `pips_engines` and `reset_power_distribution` are registered in `ed_autojump/flow/steps.py`.
+- No procedure `*.toml` calls them at the moment.
